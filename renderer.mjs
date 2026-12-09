@@ -1,15 +1,20 @@
 import { mergeFixtures, fixtureKey, fixtureName, scanKey, stateOf, age, filterRows, reportHours, routeFor, onRoute, braceletName } from './model.mjs';
 import { registry } from './registry.mjs';
+import { analyseDay } from './visits.mjs';
 
 const $ = id => document.getElementById(id);
 let route = document.querySelector('input[name="route"]:checked').value;
-const labels = { recent: 'Reported', overdue: 'Overdue', unseen: 'Not scanned', clock: 'Check clock' };
-let snapshot = null, fetchedAt = null, view = 'overview', statusFilter = 'all', busy = false, pollTimer, online = false;
-let newKeys = new Set();
-const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
-const dateFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Almaty', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const labels = { recent: 'Убрано', overdue: 'Просрочено', unseen: 'Нет скана', clock: 'Проверьте часы' };
+let snapshot = null, fetchedAt = null, view = 'visits', statusFilter = 'all', busy = false, pollTimer, online = false;
+let newKeys = new Set(), openVisit = null;
+const tz = { timeZone: 'Asia/Almaty', hour12: false };
+const timeFormat = new Intl.DateTimeFormat('ru-RU', { ...tz, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const hm = new Intl.DateTimeFormat('ru-RU', { ...tz, hour: '2-digit', minute: '2-digit' });
+const dateFormat = new Intl.DateTimeFormat('ru-RU', { ...tz, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const clock = epoch => hm.format(epoch * 1000);
 const now = () => snapshot ? snapshot.now + (Date.now() - fetchedAt) / 1000 : Date.now() / 1000;
 const element = (tag, className, text) => { const el = document.createElement(tag); if (className) el.className = className; if (text != null) el.textContent = text; return el; };
+const minutes = s => s < 60 ? `${Math.round(s)} с` : s < 3600 ? `${Math.floor(s / 60)} мин${s % 60 && s < 600 ? ' ' + Math.round(s % 60) + ' с' : ''}` : `${Math.floor(s / 3600)} ч ${Math.floor(s % 3600 / 60)} мин`;
 const paths = {
   toilet: 'M4 3h5v6H4z M3 11h15c0 4-3 6-7 6v3H7v-5c-2-1-4-2-4-4Z',
   urinal: 'M6 3h12v8c0 5-2 8-6 8s-6-3-6-8V3Z M9 3v7h6V3 M12 19v2',
@@ -32,11 +37,14 @@ let followToday = true;
 const reportDate = $('report-date');
 reportDate.value = reportDateFormat.format(new Date());
 const hourText = hour => String(hour).padStart(2, '0') + ':00';
-for (const title of ['Fixture', ...reportHours.map(hourText)]) {
+for (const title of ['Зона', ...reportHours.map(hourText)]) {
   const heading = element('th', '', title);
   heading.scope = 'col';
   $('day-hours').append(heading);
 }
+const usesDay = () => view === 'daily' || view === 'visits';
+const dayReady = () => snapshot?.day && snapshot.day.date === reportDate.value;
+const isToday = () => reportDate.value === reportDateFormat.format(now() * 1000);
 
 function dailyRowOrder(fixture) {
   if (fixture.fixture_type === 'start') return -1;
@@ -47,32 +55,29 @@ function dailyRowOrder(fixture) {
 
 function renderDay() {
   const day = snapshot?.day;
-  const ready = day && day.date === reportDate.value;
+  const ready = dayReady();
   $('day-wrap').hidden = !ready;
   if (!ready) {
     $('day-rows').replaceChildren();
-    $('day-status').textContent = reportDate.value
-      ? (online || busy ? 'Loading daily scans…' : 'Daily scans unavailable.')
-      : 'Choose a date to see its scans.';
+    $('day-status').textContent = reportDate.value ? (online || busy ? 'Загружаем сканы за день…' : 'Сканы за день недоступны.') : 'Выберите дату.';
     return;
   }
-  const fixtures = onRoute(mergeFixtures(snapshot.fixtures, registry), route)
-    .sort((a, b) => dailyRowOrder(a) - dailyRowOrder(b));
+  const fixtures = onRoute(mergeFixtures(snapshot.fixtures, registry), route).sort((a, b) => dailyRowOrder(a) - dailyRowOrder(b));
   const times = new Map(day.cells.map(cell => [fixtureKey(cell) + ':' + cell.hour, cell.scan_times]));
   const cleaned = new Set(onRoute(day.cells, route).map(fixtureKey)).size;
-  $('day-status').textContent = cleaned + ' of ' + fixtures.length + ' fixtures recorded a scan during these hours.';
+  $('day-status').textContent = `Сканы были у ${cleaned} из ${fixtures.length} зон.`;
   const rows = fixtures.map(fixture => {
     const row = element('tr');
     const heading = element('th', '', fixtureName(fixture));
     heading.scope = 'row';
-    heading.append(element('small', '', fixture.location || 'Network ' + fixture.network));
+    heading.append(element('small', '', fixture.location || 'Сеть ' + fixture.network));
     row.append(heading);
     for (const hour of reportHours) {
       const stamps = times.get(fixtureKey(fixture) + ':' + hour) || [];
       const cell = element('td', stamps.length ? 'recorded' : 'no-scan', stamps.length ? '' : '—');
-      const labels = stamps.map(epoch => timeFormat.format(epoch * 1000));
-      for (const label of labels) cell.append(element('span', 'scan-time', label.slice(0, 5)));
-      const description = labels.length ? labels.join(', ') + ' · Almaty' : 'No scans during ' + hourText(hour);
+      const texts = stamps.map(epoch => timeFormat.format(epoch * 1000));
+      for (const text of texts) cell.append(element('span', 'scan-time', text.slice(0, 5)));
+      const description = texts.length ? texts.join(', ') + ' · Алматы' : 'Нет сканов в ' + hourText(hour);
       cell.title = description;
       cell.setAttribute('aria-label', description);
       row.append(cell);
@@ -82,37 +87,111 @@ function renderDay() {
   $('day-rows').replaceChildren(...rows);
 }
 
+const flagText = { fast: 'слишком быстро', slow: 'слишком долго', no_start: 'без отметки старта', no_finish: 'без отметки финиша', repeat: 'повторная отметка' };
+const statusText = { green: 'Норма', yellow: 'Отклонение', red: 'Пропуск', progress: 'Идёт уборка', waiting: 'Ожидается', planned: 'Впереди' };
+
+function visitCard(visit, slot) {
+  const card = element('article', 'visit-card ' + (slot?.status || 'extra'));
+  const head = element('div', 'visit-head');
+  const range = `${clock(visit.start)}–${visit.open ? 'сейчас' : clock(visit.end)}`;
+  head.append(element('strong', '', range), element('span', 'visit-dur', minutes((visit.end ?? now()) - visit.start)),
+    element('span', 'badge ' + (slot?.status || 'extra'), slot ? `${hourText(slot.hour)} · ${statusText[slot.status]}` : 'Вне графика'));
+  card.append(head);
+  if (slot?.reason && slot.status !== 'green') card.append(element('p', 'visit-reason', slot.reason));
+  const zones = element('div', 'zone-chips');
+  for (const zone of visit.zones) {
+    const chip = element('span', 'zone-chip ' + (zone.done ? (zone.flag || 'ok') : 'missing'));
+    chip.append(element('b', '', zone.code), element('small', '', zone.done ? `${clock(zone.t)}${zone.duration != null ? ' · ' + minutes(zone.duration) : ''}` : 'нет'));
+    chip.title = zone.done ? (zone.flag ? flagText[zone.flag] : 'отмечено') : 'зона не отмечена';
+    zones.append(chip);
+  }
+  card.append(zones);
+  const flags = visit.flags.filter(f => f !== 'fast' && f !== 'slow').map(f => flagText[f]);
+  if (flags.length) card.append(element('p', 'visit-flags', 'Флаги: ' + flags.join(', ')));
+  card.append(element('p', 'visit-order', 'Порядок: ' + (visit.order.join(' → ') || '—')));
+  return card;
+}
+
+function renderVisits() {
+  const ready = dayReady();
+  $('visits-body').hidden = !ready || route !== 'restroom';
+  if (route !== 'restroom') { $('visits-status').textContent = 'Визиты и график считаются для маршрута «Санузел». Для холла откройте «Зоны» или «Таблицу дня».'; return; }
+  if (!ready) { $('visits-status').textContent = online || busy ? 'Загружаем уборки за день…' : 'Данные за день недоступны.'; return; }
+  const current = now();
+  const { visits, schedule, metrics } = analyseDay(snapshot.day, current);
+  $('visits-status').textContent = '';
+  // Status card: the newest slot that has started, or a visit in progress.
+  const today = isToday();
+  const live = visits.find(v => v.open);
+  const started = schedule.slots.filter(s => s.status !== 'planned');
+  const latest = started[started.length - 1];
+  const last = [...visits].reverse().find(v => !v.open);
+  const next = schedule.slots.find(s => s.status === 'planned');
+  let status = latest?.status || 'planned', title, detail = [];
+  if (!today) { status = metrics.missed ? 'red' : metrics.onTimePct === 100 ? 'green' : 'yellow'; title = `Итог дня: ${metrics.visits} визитов, пропущено ${metrics.missed}`; }
+  else if (live) { status = 'progress'; title = `Идёт уборка с ${clock(live.start)}`; detail.push(`Отмечено зон: ${7 - live.missing} из 7`); }
+  else if (latest) title = `${hourText(latest.hour)} — ${latest.reason}`;
+  else title = `Первая уборка в ${hourText(schedule.slots[0].hour)}`;
+  if (last) detail.push(`Последняя уборка ${clock(last.start)}–${clock(last.end)}${today ? ' (' + age(last.end, current) + ')' : ''}`);
+  if (today && next) detail.push(`Следующая по графику ${hourText(next.hour)}`);
+  $('now-card').className = 'now-card ' + status;
+  $('now-label').textContent = (today ? 'САНУЗЕЛ · СЕЙЧАС · ' : 'САНУЗЕЛ · ' + reportDate.value + ' · ') + statusText[status].toUpperCase();
+  $('now-title').textContent = title;
+  $('now-detail').textContent = detail.join(' · ');
+  $('m-ontime').textContent = metrics.onTimePct == null ? '—' : metrics.onTimePct + '%';
+  $('m-ontime-detail').textContent = `${metrics.onTime} из ${metrics.due} наступивших уборок`;
+  const closed = visits.filter(v => !v.open);
+  $('m-complete').textContent = metrics.completePct == null ? '—' : metrics.completePct + '%';
+  $('m-complete-detail').textContent = `${closed.filter(v => v.complete).length} из ${closed.length} визитов, все 7 зон`;
+  $('m-missed').textContent = metrics.missed;
+  $('m-missed-detail').textContent = `из ${metrics.planned} по графику${metrics.extra ? ` · вне графика: ${metrics.extra}` : ''}`;
+  $('m-gap').textContent = metrics.maxGap ? minutes(metrics.maxGap) : '—';
+  $('slots').replaceChildren(...schedule.slots.map(slot => {
+    const chip = element('button', 'slot ' + slot.status);
+    chip.type = 'button'; chip.setAttribute('role', 'listitem');
+    chip.append(element('b', '', hourText(slot.hour)), element('small', '', slot.visit ? clock(slot.visit.start) : statusText[slot.status]));
+    chip.title = slot.reason;
+    chip.disabled = !slot.visit;
+    if (slot.visit) chip.onclick = () => { openVisit = slot.visit.start; render(); document.querySelector(`[data-visit="${slot.visit.start}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+    return chip;
+  }));
+  const slotOf = new Map(schedule.slots.filter(s => s.visit).map(s => [s.visit, s]));
+  $('visit-count').textContent = visits.length;
+  const cards = [...visits].reverse().map(v => { const card = visitCard(v, slotOf.get(v)); card.dataset.visit = v.start; if (openVisit === v.start) card.classList.add('focus'); return card; });
+  $('visit-list').replaceChildren(...(cards.length ? cards : [element('div', 'empty', 'За этот день визитов нет. Визит начинается с метки «Старт».')]));
+}
+
 function render() {
   if (view === 'daily') { renderDay(); return; }
+  if (view === 'visits') { renderVisits(); return; }
   if (!snapshot) {
     for (const id of ['today', 'recent', 'attention']) $(id).textContent = '—';
-    $('total').textContent = 'Waiting for cloud data'; $('fixture-count').textContent = '0';
-    $('latest-name').textContent = 'Waiting for scans'; $('latest-time').textContent = 'New receipts appear automatically';
+    $('total').textContent = 'Ждём данные'; $('fixture-count').textContent = '0';
+    $('latest-name').textContent = 'Ждём сканы'; $('latest-time').textContent = 'Новые появятся сами';
     $('fixture-grid').replaceChildren(); $('history-body').replaceChildren();
     $('history-note').textContent = ''; $('grid-empty').hidden = true;
-    $('history-empty').hidden = false; $('history-empty').textContent = 'No cloud data loaded.';
+    $('history-empty').hidden = false; $('history-empty').textContent = 'Данные из облака не загружены.';
     return;
   }
   const current = now(), threshold = Number($('overdue').value);
   const fixtures = onRoute(mergeFixtures(snapshot.fixtures, registry), route);
   const recent = fixtures.filter(f => stateOf(f, current, threshold) === 'recent').length;
   const today = fixtures.reduce((sum, fixture) => sum + fixture.today, 0);
-  $('today').textContent = today.toLocaleString();
-  $('total').textContent = 'Since midnight in Almaty';
-  $('recent').textContent = `${recent} / ${fixtures.length}`; $('recent-detail').textContent = `Reported within ${threshold} minutes`;
+  $('today').textContent = today.toLocaleString('ru-RU');
+  $('total').textContent = 'С полуночи по Алматы';
+  $('recent').textContent = `${recent} / ${fixtures.length}`; $('recent-detail').textContent = `Убраны за последние ${threshold} мин`;
   $('attention').textContent = fixtures.length - recent; $('fixture-count').textContent = fixtures.length;
-  const latest = fixtures.reduce((last, fixture) =>
-    fixture.received_at_utc > (last?.received_at_utc ?? 0) ? fixture : last, null);
-  $('latest-name').textContent = latest ? fixtureName(latest) : 'Waiting for scans';
-  $('latest-time').textContent = latest ? `${age(latest.received_at_utc, current)} · ${timeFormat.format(latest.received_at_utc * 1000)}` : 'New receipts appear automatically';
+  const latest = fixtures.reduce((last, fixture) => fixture.received_at_utc > (last?.received_at_utc ?? 0) ? fixture : last, null);
+  $('latest-name').textContent = latest ? fixtureName(latest) : 'Ждём сканы';
+  $('latest-time').textContent = latest ? `${age(latest.received_at_utc, current)} · ${timeFormat.format(latest.received_at_utc * 1000)}` : 'Новые появятся сами';
   const visible = filtered(fixtures).filter(f => statusFilter === 'all' || (statusFilter === 'recent' ? stateOf(f, current, threshold) === 'recent' : stateOf(f, current, threshold) !== 'recent'));
   $('fixture-grid').replaceChildren(...visible.map(f => {
     const state = stateOf(f, current, threshold), card = element('article', 'fixture');
     const top = element('div', 'fixture-top'); top.append(icon(f.fixture_type), element('span', `badge ${state}`, labels[state]));
-    const location = element('div', 'fixture-location', f.location || `Network ${f.network}`);
-    const bottom = element('div', 'fixture-bottom'); bottom.append(element('span', 'fixture-age', age(f.received_at_utc, current)), element('span', 'fixture-today', `${f.today} today`));
+    const location = element('div', 'fixture-location', f.location || `Сеть ${f.network}`);
+    const bottom = element('div', 'fixture-bottom'); bottom.append(element('span', 'fixture-age', age(f.received_at_utc, current)), element('span', 'fixture-today', `${f.today} сегодня`));
     card.append(top, element('h3', '', fixtureName(f)), location, bottom);
-    card.title = `Tag: ${f.uid}\nNetwork: ${f.network}\nLast receipt: ${f.received_at_utc ? dateFormat.format(f.received_at_utc * 1000) : 'None'}\nBracelet: ${f.bracelet || 'None'}`;
+    card.title = `Метка: ${f.uid}\nСеть: ${f.network}\nПоследний скан: ${f.received_at_utc ? dateFormat.format(f.received_at_utc * 1000) : 'нет'}\nБраслет: ${f.bracelet || 'нет'}`;
     return card;
   }));
   $('grid-empty').hidden = visible.length > 0 || view !== 'overview';
@@ -129,81 +208,75 @@ function render() {
     return tr;
   }));
   $('history-empty').hidden = scans.length > 0;
-  $('history-empty').textContent = 'No scans match these filters.';
-  $('history-note').textContent = `${scans.length} matching scans · Showing up to the latest 500 receipts. CSV includes all receipts for the selected route within this window.`;
-
+  $('history-empty').textContent = 'Нет сканов под эти фильтры.';
+  $('history-note').textContent = `Найдено сканов: ${scans.length} · показываются последние 500. CSV содержит все сканы выбранного маршрута за это окно.`;
 }
+const titlesByView = { visits: 'Сейчас', overview: 'Зоны', history: 'История сканов', daily: 'Таблица дня' };
+const subtitles = { visits: 'Уборки по графику, статусы и отчёт за день.', overview: 'Последняя отмеченная уборка каждой зоны.', history: 'Все полученные сканы.', daily: 'Сканы по часам.' };
 function setView(next) {
   view = next;
-  for (const name of ['overview', 'daily', 'history']) { const button = $(`nav-${name}`); button.classList.toggle('selected', name === view); name === view ? button.setAttribute('aria-current', 'page') : button.removeAttribute('aria-current'); }
-  $('page-title').firstChild.textContent = { overview: 'Scan overview', history: 'Scan history', daily: 'Daily cleaning table' }[view];
+  for (const name of ['visits', 'overview', 'daily', 'history']) { const button = $(`nav-${name}`); button.classList.toggle('selected', name === view); name === view ? button.setAttribute('aria-current', 'page') : button.removeAttribute('aria-current'); }
+  $('page-title').firstChild.textContent = titlesByView[view];
+  document.querySelector('.subtitle').textContent = subtitles[view];
+  $('visits-panel').hidden = view !== 'visits';
   $('daily-panel').hidden = view !== 'daily';
-  document.querySelector('.workspace').hidden = view === 'daily';
-  document.querySelector('.metrics').hidden = view === 'daily';
-  document.querySelector('.subtitle').hidden = view === 'daily';
-  $('export').hidden = view === 'daily';
-  $('section-title').firstChild.textContent = view === 'overview' ? 'Fixture status ' : 'Scan receipts ';
-  $('section-caption').textContent = view === 'overview' ? 'Last reported cleaning for each registered fixture.' : 'Confirmed receipts, newest first. Identifiers are preserved in full.';
+  $('zones-view').hidden = view !== 'overview' && view !== 'history';
+  $('day-controls').hidden = !usesDay();
+  $('export').hidden = !(view === 'overview' || view === 'history');
+  document.querySelector('#zones-view .metrics').hidden = view !== 'overview';
+  $('section-title').firstChild.textContent = view === 'overview' ? 'Состояние зон ' : 'Сканы ';
+  $('section-caption').textContent = view === 'overview' ? 'Последняя отмеченная уборка каждой зоны.' : 'Подтверждённые сканы, новые сверху. Идентификаторы полностью.';
   $('fixture-grid').hidden = view !== 'overview'; $('history-panel').hidden = view !== 'history';
   document.querySelector('.filters').hidden = view !== 'overview'; document.querySelector('.interval').hidden = view !== 'overview'; $('fixture-count').hidden = view !== 'overview';
   render();
-  if (view === 'daily') poll();
+  if (usesDay() && !dayReady()) poll();
 }
 async function poll() {
   if (busy) return;
   if (followToday) reportDate.value = reportDateFormat.format(now() * 1000);
-  const requestedDay = view === 'daily' ? reportDate.value : undefined;
+  // The daily snapshot carries the live fixtures and scans too, so request it whenever a day view is open.
+  const requestedDay = usesDay() ? reportDate.value : undefined;
   busy = true; clearTimeout(pollTimer); $('refresh').disabled = true;
   try {
     const result = await window.koktem.snapshot(requestedDay || undefined);
     if (result?.ok) {
       const oldKeys = new Set(snapshot?.scans.map(scanKey) || []);
       newKeys = new Set(snapshot ? result.data.scans.filter(s => !oldKeys.has(scanKey(s))).map(scanKey) : []);
-      snapshot = result.data; fetchedAt = result.fetchedAt; online = true;
-      $('connection').className = 'connection'; $('connection-text').textContent = 'Cloud connected'; $('banner').hidden = true;
-      $('last-sync').textContent = `Last synced ${timeFormat.format(fetchedAt)}`;
+      const keepDay = !result.data.day && snapshot?.day;
+      snapshot = result.data; if (keepDay) snapshot.day = keepDay;
+      fetchedAt = result.fetchedAt; online = true;
+      $('connection').className = 'connection'; $('connection-text').textContent = 'Облако на связи'; $('banner').hidden = true;
+      $('last-sync').textContent = `Обновлено ${timeFormat.format(fetchedAt)}`;
     } else {
       online = false;
       if (result?.blocked) { snapshot = null; fetchedAt = null; }
-      $('connection').className = 'connection offline'; $('connection-text').textContent = result?.blocked ? 'Access unavailable' : result?.outdated ? 'Update needed' : 'Cloud offline';
-      $('banner').hidden = false; $('banner').textContent = (result?.message || 'Connection interrupted. Retrying automatically.') + (snapshot ? ' Showing the last successful sync.' : '');
-      $('last-sync').textContent = fetchedAt ? `Last successful sync ${timeFormat.format(fetchedAt)}` : 'No cloud data loaded';
+      $('connection').className = 'connection offline'; $('connection-text').textContent = result?.blocked ? 'Нет доступа' : result?.outdated ? 'Нужно обновление' : 'Облако недоступно';
+      $('banner').hidden = false; $('banner').textContent = (result?.message || 'Связь прервалась. Повторяем автоматически.') + (snapshot ? ' Показаны последние полученные данные.' : '');
+      $('last-sync').textContent = fetchedAt ? `Последнее обновление ${timeFormat.format(fetchedAt)}` : 'Данные не загружены';
     }
   } catch {
-    online = false; $('connection').className = 'connection offline'; $('connection-text').textContent = 'Cloud offline';
-    $('banner').hidden = false; $('banner').textContent = 'Connection interrupted. Retrying automatically.';
+    online = false; $('connection').className = 'connection offline'; $('connection-text').textContent = 'Облако недоступно';
+    $('banner').hidden = false; $('banner').textContent = 'Связь прервалась. Повторяем автоматически.';
   } finally {
     busy = false;
     document.body.classList.toggle('stale', !online); $('export').disabled = !online; render();
-    $('refresh').disabled = false; const selectedDay = view === 'daily' ? reportDate.value : undefined;
+    $('refresh').disabled = false; const selectedDay = usesDay() ? reportDate.value : undefined;
     pollTimer = setTimeout(poll, selectedDay === requestedDay ? 5000 : 0);
   }
 }
+$('nav-visits').onclick = () => setView('visits');
 $('nav-overview').onclick = () => setView('overview'); $('nav-history').onclick = () => setView('history');
 $('nav-daily').onclick = () => setView('daily');
-reportDate.onchange = () => {
-  followToday = false;
-  renderDay();
-  poll();
-};
-$('report-today').onclick = () => {
-  followToday = true;
-  reportDate.value = reportDateFormat.format(now() * 1000);
-  renderDay();
-  poll();
-};
+reportDate.onchange = () => { followToday = false; openVisit = null; render(); poll(); };
+$('report-today').onclick = () => { followToday = true; openVisit = null; reportDate.value = reportDateFormat.format(now() * 1000); render(); poll(); };
 function selectRoute(selection) {
   route = selection.value;
-  document.querySelector('.eyebrow').textContent = route === 'hall' ? 'HALL · BRACELET 2' : 'TOILET · BRACELET 1';
-  for (const option of $('kind').options) {
-    option.hidden = option.value !== 'all' && routeFor(option.value) !== route;
-  }
+  document.querySelector('.eyebrow').textContent = route === 'hall' ? 'ХОЛЛ · БРАСЛЕТ 2' : 'САНУЗЕЛ · БРАСЛЕТ 1';
+  for (const option of $('kind').options) option.hidden = option.value !== 'all' && routeFor(option.value) !== route;
   if ($('kind').selectedOptions[0].hidden) $('kind').value = 'all';
   render();
 }
-for (const input of document.querySelectorAll('input[name="route"]')) {
-  input.onchange = () => selectRoute(input);
-}
+for (const input of document.querySelectorAll('input[name="route"]')) input.onchange = () => selectRoute(input);
 $('refresh').onclick = poll; $('search').oninput = render; $('kind').onchange = render; $('overdue').onchange = render;
 for (const button of document.querySelectorAll('[data-status]')) button.onclick = () => {
   statusFilter = button.dataset.status;
@@ -214,9 +287,10 @@ $('export').onclick = async () => {
   $('export').disabled = true;
   try {
     const result = await window.koktem.exportCsv(route);
-    if (!result?.canceled) { $('toast').textContent = result?.ok ? `Exported ${result.count} scans to CSV.` : result?.message || 'Export failed.'; $('toast').hidden = false; setTimeout(() => $('toast').hidden = true, 5000); }
+    if (!result?.canceled) { $('toast').textContent = result?.ok ? `Выгружено сканов: ${result.count}.` : result?.message || 'Выгрузка не удалась.'; $('toast').hidden = false; setTimeout(() => $('toast').hidden = true, 5000); }
   } finally { $('export').disabled = !online; }
 };
 window.addEventListener('online', poll);
 selectRoute(document.querySelector('input[name="route"]:checked'));
+setView('visits');
 poll();

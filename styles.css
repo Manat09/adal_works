@@ -28,3 +28,40 @@
 #day-table small { display: block; color: #697768; font-weight: normal; margin-top: 3px; }
 
 #day-table .scan-time { display: block; line-height: 1.4; }
+
+/* Visits screen ("Сейчас") */
+.visits-status { color: #52644e; margin-bottom: 12px; }
+.now-card { border-radius: 10px; padding: 18px 20px; margin-bottom: 14px; color: #fff; background: #7c897f; }
+.now-card.green { background: #2f7a4a; } .now-card.yellow { background: #b7832f; } .now-card.red { background: #b4472f; }
+.now-card.progress { background: #2d6a8a; } .now-card.waiting, .now-card.planned { background: #6d7b70; }
+.now-label { font-size: 10px; letter-spacing: 1.6px; opacity: .85; font-weight: 600; }
+.now-title { font-size: 22px; font-weight: 600; margin: 6px 0 4px; letter-spacing: -.3px; }
+.now-detail { font-size: 12px; opacity: .9; line-height: 1.5; }
+.visit-metrics { margin-bottom: 22px; }
+#visits-panel h2 { margin: 6px 0 10px; }
+.slots { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.slot { border: 1px solid #dbe0d7; border-radius: 7px; padding: 8px 2px; background: #f9faf7; color: #53634e; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.slot b { font-size: 12px; } .slot small { font-size: 9px; opacity: .85; }
+.slot:disabled { opacity: 1; cursor: default; }
+.slot.green { background: #e1efdd; border-color: #9fcb98; color: #255e32; }
+.slot.yellow { background: #fbf0df; border-color: #e5c38c; color: #8a5f22; }
+.slot.red { background: #f8e3dd; border-color: #e3a798; color: #8f3521; }
+.slot.progress { background: #e0eef5; border-color: #9cc3d8; color: #24566f; }
+.slot.waiting { background: #fff; border-style: dashed; }
+.legend { font-size: 10px; color: #7d8c7c; margin-bottom: 22px; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.lg { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: -8px; vertical-align: middle; border: 1px solid #dbe0d7; }
+.lg.green { background: #9fcb98; } .lg.yellow { background: #e5c38c; } .lg.red { background: #e3a798; } .lg.progress { background: #9cc3d8; } .lg.planned { background: #f9faf7; }
+.visit-list { display: grid; gap: 10px; margin-bottom: 25px; }
+.visit-card { background: #fff; border: 1px solid #e0e5d9; border-left: 4px solid #b9c2b3; border-radius: 8px; padding: 12px 14px; }
+.visit-card.green { border-left-color: #4e9d5f; } .visit-card.yellow { border-left-color: #d29a3e; } .visit-card.red { border-left-color: #c4573d; } .visit-card.progress { border-left-color: #3d86ad; }
+.visit-card.focus { box-shadow: 0 0 0 2px #87ba9b; }
+.visit-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #304e3a; }
+.visit-dur { color: #7d8c7c; font-size: 11px; } .visit-head .badge { margin-left: auto; }
+.badge.green { background: #e1efdd; color: #255e32; } .badge.yellow { background: #fbf0df; color: #8a5f22; } .badge.red { background: #f8e3dd; color: #8f3521; } .badge.progress { background: #e0eef5; color: #24566f; } .badge.extra { background: #f0f1ed; color: #6d7b70; }
+.visit-reason { color: #8a5f22; font-size: 11px; margin-top: 6px; }
+.zone-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.zone-chip { display: flex; flex-direction: column; min-width: 62px; padding: 5px 8px; border-radius: 6px; background: #e9f3e5; color: #255e32; }
+.zone-chip b { font-size: 12px; } .zone-chip small { font-size: 9px; opacity: .85; }
+.zone-chip.missing { background: #f4f4f1; color: #a0a796; } .zone-chip.fast { background: #fbf0df; color: #8a5f22; } .zone-chip.slow { background: #e0eef5; color: #24566f; }
+.visit-flags, .visit-order { font-size: 10px; color: #7d8c7c; margin-top: 8px; }
+.day-controls[hidden] { display: none; }

@@ -21,7 +21,7 @@ function askForCode(message) {
     $('signin-form').onsubmit = event => {
       event.preventDefault();
       const code = $('access-code').value.trim();
-      if (!valid(code)) { $('signin-error').hidden = false; $('signin-error').textContent = 'This is not a valid access code. Check it and try again.'; return; }
+      if (!valid(code)) { $('signin-error').hidden = false; $('signin-error').textContent = 'Это не похоже на код доступа. Проверьте и попробуйте ещё раз.'; return; }
       forget();
       ($('remember').checked ? localStorage : sessionStorage).setItem(KEY, code);
       $('signin').hidden = true; waiting = null; resolve();
@@ -30,7 +30,7 @@ function askForCode(message) {
 }
 
 async function readSnapshot(day) {
-  if (day !== undefined && (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day))) return { ok: false, message: 'Choose a valid date.' };
+  if (day !== undefined && (typeof day !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(day))) return { ok: false, message: 'Выберите правильную дату.' };
   if (!valid(stored())) { forget(); await askForCode(); }
   try {
     const url = new URL(ENDPOINT);
@@ -39,16 +39,16 @@ async function readSnapshot(day) {
     if ([401, 403].includes(response.status)) {
       if (stored() === SITE_CODE) sessionStorage.setItem(KEY, 'revoked');
       else forget();
-      askForCode('This access code is not valid or has been revoked. Ask your administrator for a new one.');
-      return { ok: false, blocked: true, message: 'Sign in with a valid access code to see scans.' };
+      askForCode('Код доступа неверный или отключён. Попросите новый у администратора.');
+      return { ok: false, blocked: true, message: 'Войдите с действующим кодом доступа.' };
     }
     if (!response.ok) throw new Error('unavailable');
     const data = await response.json();
     if (!validateSnapshot(data) || (day && !validDay(data.day, day))) {
-      return { ok: false, outdated: true, message: 'The cloud sent data this version of the monitor cannot read. Reload the page.' };
+      return { ok: false, outdated: true, message: 'Облако прислало данные, которые эта версия не понимает. Обновите страницу.' };
     }
     return { ok: true, data, fetchedAt: Date.now() };
-  } catch { return { ok: false, message: 'Unable to reach the cloud. Check your internet connection; retrying automatically.' }; }
+  } catch { return { ok: false, message: 'Не удаётся связаться с облаком. Проверьте интернет, повторяем автоматически.' }; }
 }
 
 window.koktem = {

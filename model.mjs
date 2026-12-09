@@ -1,5 +1,5 @@
 export const kinds = ['toilet', 'urinal', 'sink', 'garbage', 'floor', 'start', 'point', 'finish'];
-export const titles = { toilet: 'Toilet', urinal: 'Urinal', sink: 'Sink', garbage: 'Waste bin', floor: 'Floor', start: 'Start point', point: 'Point', finish: 'Finish point' };
+export const titles = { toilet: 'Кабинка', urinal: 'Писсуары', sink: 'Раковины', garbage: 'Мусор', floor: 'Пол', start: 'Старт', point: 'Точка', finish: 'Финиш' };
 export function routeFor(kind) {
   return kind === 'point' ? 'hall' : 'restroom';
 }
@@ -7,8 +7,8 @@ export function onRoute(rows, route) {
   return route === 'all' ? rows : rows.filter(row => routeFor(row.fixture_type) === route);
 }
 export function braceletName(id) {
-  if (id === '00009CB16C8FEE68') return 'Restroom · Bracelet 1';
-  if (id === '000044EF6C8FEE68') return 'Hall · Bracelet 2';
+  if (id === '00009CB16C8FEE68') return 'Санузел · браслет 1';
+  if (id === '000044EF6C8FEE68') return 'Холл · браслет 2';
   return id;
 }
 const hex = (value, size) => typeof value === 'string' && new RegExp(`^[0-9A-F]{${size}}$`).test(value);
@@ -27,8 +27,8 @@ export function validateSnapshot(data) {
 export const fixtureKey = row => `${row.network}:${row.fixture_type}:${row.fixture_id}`;
 export const scanKey = row => `${row.network}:${row.bracelet}:${row.event}`;
 export const fixtureName = row => row.fixture_type === 'point' && row.fixture_id <= 26
-  ? `Point ${String.fromCharCode(64 + row.fixture_id)}`
-  : `${titles[row.fixture_type]} ${['floor', 'start', 'finish'].includes(row.fixture_type) ? '' : '#'}${row.fixture_id}`;
+  ? `Точка ${String.fromCharCode(64 + row.fixture_id)}`
+  : row.fixture_type === 'toilet' || row.fixture_id > 1 ? `${titles[row.fixture_type]} ${row.fixture_id}` : titles[row.fixture_type];
 export function stateOf(row, now, overdueMinutes = 60) {
   if (row.received_at_utc == null) return 'unseen';
   if (row.received_at_utc > now + 60) return 'clock';
@@ -45,13 +45,13 @@ export function mergeFixtures(latest, registry) {
     || kinds.indexOf(a.fixture_type) - kinds.indexOf(b.fixture_type) || a.fixture_id - b.fixture_id);
 }
 export function age(epoch, now) {
-  if (epoch == null) return 'No scans yet';
-  if (epoch > now + 60) return 'Check device clock';
+  if (epoch == null) return 'Сканов ещё не было';
+  if (epoch > now + 60) return 'Проверьте часы устройства';
   const seconds = Math.max(0, now - epoch);
-  if (seconds < 60) return 'Just now';
-  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)}h ${Math.floor(seconds % 3600 / 60)}m ago`;
-  return `${Math.floor(seconds / 86400)}d ago`;
+  if (seconds < 60) return 'Только что';
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} мин назад`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} ч ${Math.floor(seconds % 3600 / 60)} мин назад`;
+  return `${Math.floor(seconds / 86400)} дн назад`;
 }
 export function filterRows(rows, search = '', kind = 'all') {
   const query = search.trim().toLowerCase();
