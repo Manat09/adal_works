@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://rxkrjxmdlfiyksaaeeyr.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Koktem Monitor</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="web.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="mark">k</span><span>koktem<span class="brand-note">CLEANING MONITOR</span></span></div>
+    <div class="nav-label">WORKSPACE</div>
+    <nav aria-label="Main navigation">
+      <button id="nav-overview" class="nav-button selected" aria-current="page"><span>▦</span> Overview</button>
+      <button id="nav-daily" class="nav-button"><span aria-hidden="true">▤</span> Daily table</button>
+      <button id="nav-history" class="nav-button"><span>≡</span> Scan history</button>
+    </nav>
+    <fieldset class="routes">
+      <legend>Cleaning route</legend>
+      <label><input type="radio" name="route" value="restroom" checked><span>Toilet</span></label>
+      <label><input type="radio" name="route" value="hall"><span>Hall</span></label>
+    </fieldset>
+    <div class="sidebar-bottom"><span class="small-dot"></span> Cloud monitoring<p>Scan on site.<br>Follow from anywhere.</p><button id="sign-out" class="sign-out" type="button">Sign out</button><div class="version">KOKTEM · 1.3</div></div>
+  </aside>
+  <main>
+    <header>
+      <div><div class="eyebrow">FACILITY OPERATIONS</div><h1 id="page-title">Scan overview<span class="title-dot">.</span></h1><p class="subtitle">A clear view of every reported clean.</p></div>
+      <div class="header-actions"><div id="connection" class="connection waiting" role="status"><span class="dot"></span><span id="connection-text">Connecting</span></div><button id="refresh" class="icon-button" aria-label="Refresh scans" title="Refresh scans">↻</button><button id="export" class="button secondary" disabled>↓ &nbsp; Export CSV</button></div>
+    </header>
+    <div id="banner" class="banner" role="status" hidden></div>
+    <section class="metrics" aria-label="Scan summary">
+      <article class="metric"><div class="metric-label">SCANS TODAY <span>↗</span></div><div class="metric-number" id="today">—</div><div class="metric-detail" id="total">Waiting for cloud data</div></article>
+      <article class="metric"><div class="metric-label">RECENTLY SCANNED <span>✓</span></div><div class="metric-number" id="recent">—</div><div class="metric-detail" id="recent-detail">Within the reporting interval</div></article>
+      <article class="metric"><div class="metric-label">NEEDS ATTENTION <span>◷</span></div><div class="metric-number amber" id="attention">—</div><div class="metric-detail">Overdue or not yet scanned</div></article>
+      <article class="metric dark"><div class="metric-label">LATEST SCAN <span class="small-dot"></span></div><div class="latest-name" id="latest-name">Waiting for scans</div><div class="metric-detail" id="latest-time">New receipts appear automatically</div></article>
+    </section>
+    <section class="workspace">
+      <div class="section-heading"><div><h2 id="section-title">Fixture status <span class="count" id="fixture-count">0</span></h2><p id="section-caption">Last reported cleaning for each registered fixture.</p></div><label class="interval">Flag after <select id="overdue" aria-label="Overdue interval"><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60" selected>60 minutes</option><option value="120">2 hours</option><option value="240">4 hours</option></select></label></div>
+      <div class="toolbar"><div class="filters" role="group" aria-label="Fixture status filter"><button class="filter active" data-status="all" aria-pressed="true">All fixtures</button><button class="filter" data-status="attention" aria-pressed="false">Needs attention</button><button class="filter" data-status="recent" aria-pressed="false">Recently scanned</button></div><div class="search-controls"><select id="kind" aria-label="Fixture type"><option value="all">All types</option><option value="toilet">Toilets</option><option value="urinal">Urinals</option><option value="sink">Sinks</option><option value="garbage">Waste bins</option><option value="floor">Floors</option><option value="start">Start points</option><option value="finish">Finish points</option><option value="point">Hall points</option></select><input id="search" type="search" placeholder="Search fixture, tag or bracelet…" aria-label="Search scans and fixtures"></div></div>
+      <div id="fixture-grid" class="fixture-grid"></div>
+      <div id="grid-empty" class="empty" hidden>No fixtures match these filters.</div>
+      <div id="history-panel" hidden><div class="table-wrap"><table><thead><tr><th>Received · Almaty</th><th>Fixture</th><th>Location</th><th>Bracelet</th><th>NFC tag</th><th>Event</th></tr></thead><tbody id="history-body"></tbody></table></div><div id="history-empty" class="empty" hidden>No scans match these filters.</div><p class="table-note" id="history-note"></p></div>
+    </section>
+    <section id="daily-panel" hidden aria-label="Daily cleaning table">
+      <div class="day-controls">
+        <label>Date <input id="report-date" type="date" required></label>
+        <button id="report-today" class="button secondary">Today</button>
+      </div>
+      <p id="day-status" role="status"></p>
+      <div id="day-wrap" hidden>
+        <table id="day-table" aria-label="Hourly cleaning scans in Almaty time">
+          <thead><tr id="day-hours"></tr></thead>
+          <tbody id="day-rows"></tbody>
+        </table>
+      </div>
+      <p class="table-note">Green cells show when the central recorded each scan, in Almaty time. A dash means no scan was recorded.</p>
+    </section>
+    <footer><span id="last-sync">Connecting to the cloud…</span><span>Almaty time · Refreshes every 5 seconds</span></footer>
+    <p class="footnote">A scan is a cleaning report. Cloud connection status does not indicate whether the central is online.</p>
+    <div id="toast" class="toast" role="status" hidden></div>
+  </main>
+  <div id="signin" class="signin" hidden>
+    <form id="signin-form" class="signin-card" novalidate>
+      <div class="brand"><span class="mark">k</span><span>koktem<span class="brand-note">CLEANING MONITOR</span></span></div>
+      <h2>Sign in to the monitor</h2>
+      <p>Enter the access code your administrator gave you. It only allows viewing scans.</p>
+      <label for="access-code">Access code</label>
+      <input id="access-code" type="password" autocomplete="current-password" spellcheck="false" required>
+      <label class="remember"><input id="remember" type="checkbox" checked> Remember on this device</label>
+      <p id="signin-error" class="signin-error" role="alert" hidden></p>
+      <button class="button primary" type="submit">Open monitor</button>
+    </form>
+  </div>
+  <script type="module" src="web-client.mjs"></script>
+  <script type="module" src="renderer.mjs"></script>
+</body>
+</html>
