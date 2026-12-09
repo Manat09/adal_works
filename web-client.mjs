@@ -1,15 +1,17 @@
 // Browser replacement for the desktop app's preload bridge (window.koktem).
-// The page holds no credentials: each viewer types a personal, revocable,
-// read-only access code, which is sent only to the koktem-monitor endpoint.
+// The site is open to anyone with the link: it carries its own read-only,
+// revocable monitor code (label 'Koktem web monitor (GitHub Pages)' in
+// koktem_monitor_clients). Revoking it shows a sign-in form for a personal code.
 import { toCsv, onRoute, validateSnapshot, validDay } from './model.mjs';
 
 const ENDPOINT = 'https://rxkrjxmdlfiyksaaeeyr.supabase.co/functions/v1/koktem-monitor';
 const KEY = 'koktem-monitor-access';
+const SITE_CODE = 'YCsyPd9hg9j3xLeUwovcDcJk0bY1NaIRsIJq05Yay7c';
 const valid = code => /^[A-Za-z0-9_-]{43}$/.test(code);
 const $ = id => document.getElementById(id);
 let waiting = null; // resolves once the viewer signs in
 
-const stored = () => sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || '';
+const stored = () => sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || SITE_CODE;
 function forget() { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); }
 function askForCode(message) {
   $('signin').hidden = false;
@@ -35,7 +37,8 @@ async function readSnapshot(day) {
     if (day) { url.searchParams.set('day', day); url.searchParams.set('through', '21'); }
     const response = await fetch(url, { headers: { 'x-koktem-monitor-token': stored() }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error', signal: AbortSignal.timeout(25000) });
     if ([401, 403].includes(response.status)) {
-      forget();
+      if (stored() === SITE_CODE) sessionStorage.setItem(KEY, 'revoked');
+      else forget();
       askForCode('This access code is not valid or has been revoked. Ask your administrator for a new one.');
       return { ok: false, blocked: true, message: 'Sign in with a valid access code to see scans.' };
     }
@@ -61,4 +64,5 @@ window.koktem = {
     return { ok: true, count: scans.length };
   },
 };
+$('sign-out').hidden = stored() === SITE_CODE;
 $('sign-out').onclick = () => { forget(); location.reload(); };
