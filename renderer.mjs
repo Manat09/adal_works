@@ -162,7 +162,7 @@ function renderVisits() {
 
 // Simple view: one screen for cleaners. Big words, colours and icons only.
 const zoneNames = { 'garbage:1': 'Мусор', 'toilet:1': 'Кабинка 1', 'toilet:2': 'Кабинка 2', 'toilet:3': 'Кабинка 3', 'urinal:1': 'Писсуар', 'sink:1': 'Раковина', 'floor:1': 'Пол' };
-let simple = (() => { try { return localStorage.getItem('koktem-view') !== 'detail'; } catch { return true; } })();
+let simple = true; // the site always opens on the simple view
 function slotWords(slot) {
   const v = slot.visit;
   if (slot.status === 'planned') return ['later', '·', 'Позже'];
@@ -212,7 +212,6 @@ function renderSimple() {
 }
 function setSimple(on) {
   simple = on; if (on) followToday = true;
-  try { localStorage.setItem('koktem-view', on ? 'simple' : 'detail'); } catch {}
   document.body.classList.toggle('simple', on);
   window.scrollTo(0, 0);
   setView(on ? 'visits' : 'daily');
