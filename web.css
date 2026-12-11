@@ -35,8 +35,8 @@ select,.search-controls input,.day-controls input{font-size:16px;padding:9px 10p
 #history-panel tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;background:#fff;border:1px solid #e0e5d9;border-radius:8px;padding:12px;margin-bottom:8px}
 #history-panel td{display:block;padding:0;border:0;font-size:13px;overflow-wrap:anywhere}
 #history-panel td::before{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:10px;letter-spacing:.5px;color:#8b9583;margin-bottom:2px}
-#history-panel td:nth-child(1)::before{content:"RECEIVED"}#history-panel td:nth-child(2)::before{content:"FIXTURE"}#history-panel td:nth-child(3)::before{content:"LOCATION"}
-#history-panel td:nth-child(4)::before{content:"BRACELET"}#history-panel td:nth-child(5)::before{content:"NFC TAG"}#history-panel td:nth-child(6)::before{content:"EVENT"}
+#history-panel td:nth-child(1)::before{content:"Время"}#history-panel td:nth-child(2)::before{content:"Что убрано"}#history-panel td:nth-child(3)::before{content:"Где"}
+#history-panel td:nth-child(4)::before{content:"Кто"}
 #history-panel td:nth-child(2){font-weight:600;color:#304e3a}#history-panel .mono{font-size:11px}
 .day-controls{flex-wrap:wrap}
 #day-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
@@ -50,4 +50,16 @@ footer{flex-direction:column;align-items:flex-start;font-size:11px;gap:4px}.foot
 .signin-card{padding:22px}
 .slots{grid-template-columns:repeat(4,minmax(0,1fr))}.slot b{font-size:14px}.slot small{font-size:10px}
 .now-title{font-size:19px}.zone-chip{min-width:0;flex:1 1 60px}.visit-head .badge{margin-left:0}.legend{font-size:11px}
+}
+
+/* Phones, detail view: keep text large but fit the screen. */
+@media (max-width:760px){
+.nav-button{font-size:12px;padding:7px 2px}.nav-button span{font-size:18px}
+h1{font-size:26px}.metric-number{font-size:30px}.metric-label{font-size:14px}.metric-detail{font-size:13px}
+.visit-metrics{grid-template-columns:1fr 1fr}
+.slots{grid-template-columns:repeat(4,minmax(0,1fr))}.slot b{font-size:16px}.slot small{font-size:12px}
+.now-title{font-size:22px}.now-detail{font-size:16px}
+.zone-chip{min-width:0;flex:1 1 100px}
+.fixture h3{font-size:17px}.filter{font-size:14px;padding:10px 6px}
+#history-panel td{font-size:16px}#history-panel td::before{font-size:12px}
 }

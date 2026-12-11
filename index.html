@@ -28,25 +28,24 @@
   </section>
   <aside class="sidebar">
     <div class="brand"><span class="mark">k</span><span>koktem<span class="brand-note">КОНТРОЛЬ УБОРКИ</span></span></div>
-    <div class="nav-label">РАЗДЕЛЫ</div>
-    <nav aria-label="Разделы">
+        <nav aria-label="Разделы">
       <button id="to-simple" class="nav-button back-simple" type="button"><span aria-hidden="true">←</span> Простой вид</button>
-      <button id="nav-visits" class="nav-button selected" aria-current="page"><span aria-hidden="true">◉</span> Сейчас</button>
-      <button id="nav-overview" class="nav-button"><span aria-hidden="true">▦</span> Зоны</button>
-      <button id="nav-daily" class="nav-button"><span aria-hidden="true">▤</span> Таблица дня</button>
-      <button id="nav-history" class="nav-button"><span aria-hidden="true">≡</span> История</button>
+      <button id="nav-visits" class="nav-button selected" aria-current="page"><span aria-hidden="true">◉</span> День</button>
+      <button id="nav-overview" class="nav-button"><span aria-hidden="true">▦</span> Места</button>
+      <button id="nav-daily" class="nav-button"><span aria-hidden="true">▤</span> По часам</button>
+      <button id="nav-history" class="nav-button"><span aria-hidden="true">≡</span> Все отметки</button>
     </nav>
     <fieldset class="routes">
-      <legend>Маршрут</legend>
+      <legend>Показать</legend>
       <label><input type="radio" name="route" value="restroom" checked><span>Санузел</span></label>
       <label><input type="radio" name="route" value="hall"><span>Холл</span></label>
     </fieldset>
-    <div class="sidebar-bottom"><span class="small-dot"></span> Облачный мониторинг<p>Отмечают на месте.<br>Смотрите откуда угодно.</p><button id="sign-out" class="sign-out" type="button">Выйти</button><div class="version">KOKTEM · 2.0</div></div>
+    <div class="sidebar-bottom"><button id="sign-out" class="sign-out" type="button">Выйти</button><div class="version">KOKTEM</div></div>
   </aside>
   <main>
     <header>
       <div><div class="eyebrow">САНУЗЕЛ · БРАСЛЕТ 1</div><h1 id="page-title">Сейчас<span class="title-dot">.</span></h1><p class="subtitle">Уборки по графику, статусы и отчёт за день.</p></div>
-      <div class="header-actions"><div id="connection" class="connection waiting" role="status"><span class="dot"></span><span id="connection-text">Подключение</span></div><button id="refresh" class="icon-button" aria-label="Обновить" title="Обновить">↻</button><button id="export" class="button secondary" disabled>↓ &nbsp; CSV</button></div>
+      <div class="header-actions"><div id="connection" class="connection waiting" role="status"><span class="dot"></span><span id="connection-text">Подключение</span></div><button id="refresh" class="icon-button" aria-label="Обновить" title="Обновить">↻</button><button id="export" class="button secondary" disabled>↓ Скачать таблицу</button></div>
     </header>
     <div id="banner" class="banner" role="status" hidden></div>
     <div id="day-controls" class="day-controls">
@@ -58,20 +57,20 @@
       <div id="visits-body" hidden>
         <article id="now-card" class="now-card"><div class="now-label" id="now-label"></div><div class="now-title" id="now-title"></div><div class="now-detail" id="now-detail"></div></article>
         <section class="metrics visit-metrics" aria-label="Показатели дня">
-          <article class="metric"><div class="metric-label">ВОВРЕМЯ</div><div class="metric-number" id="m-ontime">—</div><div class="metric-detail" id="m-ontime-detail"></div></article>
-          <article class="metric"><div class="metric-label">ПОЛНЫЕ ВИЗИТЫ</div><div class="metric-number" id="m-complete">—</div><div class="metric-detail" id="m-complete-detail"></div></article>
-          <article class="metric"><div class="metric-label">ПРОПУЩЕНО</div><div class="metric-number amber" id="m-missed">—</div><div class="metric-detail" id="m-missed-detail"></div></article>
-          <article class="metric dark"><div class="metric-label">МАКС. ПЕРЕРЫВ</div><div class="metric-number" id="m-gap">—</div><div class="metric-detail" id="m-gap-detail">Между уборками</div></article>
+          <article class="metric"><div class="metric-label">Убрано вовремя</div><div class="metric-number" id="m-ontime">—</div><div class="metric-detail" id="m-ontime-detail"></div></article>
+          <article class="metric" hidden><div class="metric-label">Полные визиты</div><div class="metric-number" id="m-complete">—</div><div class="metric-detail" id="m-complete-detail"></div></article>
+          <article class="metric"><div class="metric-label">Пропущено</div><div class="metric-number amber" id="m-missed">—</div><div class="metric-detail" id="m-missed-detail"></div></article>
+          <article class="metric dark"><div class="metric-label">Самый долгий перерыв</div><div class="metric-number" id="m-gap">—</div><div class="metric-detail" id="m-gap-detail">между уборками</div></article>
         </section>
         <h2>График уборок</h2>
         <div id="slots" class="slots" role="list"></div>
         <div class="legend"><span class="lg green"></span>вовремя и полностью <span class="lg yellow"></span>отклонение <span class="lg red"></span>пропуск <span class="lg progress"></span>идёт уборка <span class="lg planned"></span>впереди</div>
-        <h2>Визиты за день <span class="count" id="visit-count">0</span></h2>
+        <h2>Все уборки за день <span class="count" id="visit-count">0</span></h2>
         <div id="visit-list" class="visit-list"></div>
       </div>
     </section>
     <section id="zones-view" hidden>
-    <section class="metrics" aria-label="Сводка">
+    <section class="metrics" aria-label="Сводка" hidden>
       <article class="metric"><div class="metric-label">СКАНОВ СЕГОДНЯ <span>↗</span></div><div class="metric-number" id="today">—</div><div class="metric-detail" id="total">Ждём данные</div></article>
       <article class="metric"><div class="metric-label">НЕДАВНО УБРАНО <span>✓</span></div><div class="metric-number" id="recent">—</div><div class="metric-detail" id="recent-detail">В пределах интервала</div></article>
       <article class="metric"><div class="metric-label">ТРЕБУЮТ ВНИМАНИЯ <span>◷</span></div><div class="metric-number amber" id="attention">—</div><div class="metric-detail">Просрочены или без скана</div></article>
@@ -79,10 +78,10 @@
     </section>
     <section class="workspace">
       <div class="section-heading"><div><h2 id="section-title">Состояние зон <span class="count" id="fixture-count">0</span></h2><p id="section-caption">Последняя отмеченная уборка каждой зоны.</p></div><label class="interval">Просрочено через <select id="overdue" aria-label="Интервал просрочки"><option value="15">15 минут</option><option value="30">30 минут</option><option value="60" selected>60 минут</option><option value="120">2 часа</option><option value="240">4 часа</option></select></label></div>
-      <div class="toolbar"><div class="filters" role="group" aria-label="Фильтр"><button class="filter active" data-status="all" aria-pressed="true">Все</button><button class="filter" data-status="attention" aria-pressed="false">Требуют внимания</button><button class="filter" data-status="recent" aria-pressed="false">Недавно убраны</button></div><div class="search-controls"><select id="kind" aria-label="Тип зоны"><option value="all">Все типы</option><option value="toilet">Кабинки</option><option value="urinal">Писсуары</option><option value="sink">Раковины</option><option value="garbage">Мусор</option><option value="floor">Пол</option><option value="start">Старт</option><option value="finish">Финиш</option><option value="point">Точки холла</option></select><input id="search" type="search" placeholder="Поиск: зона, метка, браслет…" aria-label="Поиск"></div></div>
+      <div class="toolbar"><div class="filters" role="group" aria-label="Фильтр"><button class="filter active" data-status="all" aria-pressed="true">Все</button><button class="filter" data-status="attention" aria-pressed="false">Давно не убирали</button><button class="filter" data-status="recent" aria-pressed="false">Убрано недавно</button></div><div class="search-controls" hidden><select id="kind" aria-label="Тип зоны"><option value="all">Все типы</option><option value="toilet">Кабинки</option><option value="urinal">Писсуары</option><option value="sink">Раковины</option><option value="garbage">Мусор</option><option value="floor">Пол</option><option value="start">Старт</option><option value="finish">Финиш</option><option value="point">Точки холла</option></select><input id="search" type="search" placeholder="Поиск: зона, метка, браслет…" aria-label="Поиск"></div></div>
       <div id="fixture-grid" class="fixture-grid"></div>
       <div id="grid-empty" class="empty" hidden>Нет зон под эти фильтры.</div>
-      <div id="history-panel" hidden><div class="table-wrap"><table><thead><tr><th>Получено · Алматы</th><th>Зона</th><th>Место</th><th>Браслет</th><th>NFC-метка</th><th>Событие</th></tr></thead><tbody id="history-body"></tbody></table></div><div id="history-empty" class="empty" hidden>Нет сканов под эти фильтры.</div><p class="table-note" id="history-note"></p></div>
+      <div id="history-panel" hidden><div class="table-wrap"><table><thead><tr><th>Время</th><th>Что убрано</th><th>Где</th><th>Кто</th></tr></thead><tbody id="history-body"></tbody></table></div><div id="history-empty" class="empty" hidden>Нет сканов под эти фильтры.</div><p class="table-note" id="history-note"></p></div>
     </section>
     </section>
     <section id="daily-panel" hidden aria-label="Таблица уборок за день">
@@ -93,10 +92,9 @@
           <tbody id="day-rows"></tbody>
         </table>
       </div>
-      <p class="table-note">Зелёные ячейки показывают, когда центральная плата получила скан (время Алматы). Прочерк — сканов не было.</p>
+      <p class="table-note">Зелёным отмечено время уборки. Прочерк значит, что в этот час не убирали.</p>
     </section>
-    <footer><span id="last-sync">Подключаемся к облаку…</span><span>Время Алматы · обновление каждые 5 секунд</span></footer>
-    <p class="footnote">Скан — это отметка уборки. Статус подключения к облаку не показывает, на связи ли центральная плата.</p>
+    <footer><span id="last-sync">Подключаемся к облаку…</span><span>Обновляется само</span></footer>
     <div id="toast" class="toast" role="status" hidden></div>
   </main>
   <div id="signin" class="signin" hidden>

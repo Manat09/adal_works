@@ -111,3 +111,23 @@ body.simple .s-panel{padding:14px 12px 32px}
 .s-zones{grid-template-columns:1fr 1fr}.s-zone{font-size:18px;padding:12px}
 .s-slot{grid-template-columns:70px 40px 1fr;font-size:19px;padding:11px 12px}.s-slot b{font-size:20px}.s-at{grid-column:3;font-size:16px;margin-top:-6px}
 }
+
+/* Detail view: larger text, fewer extras. */
+.eyebrow,.subtitle,#refresh,.legend,.footnote,.visit-order,.sidebar-bottom p{display:none!important}
+.nav-button{font-size:17px;padding:14px 12px}.nav-button span{font-size:22px}
+.routes legend{font-size:14px}.routes span{font-size:16px;padding:10px 6px}
+h1{font-size:36px}h2{font-size:23px}
+.connection{font-size:16px}.button{font-size:16px;padding:12px 18px}
+.day-controls,.day-controls input{font-size:17px}
+.visit-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.metric{min-height:0}.metric-label{font-size:16px;letter-spacing:0;font-weight:600}.metric-number{font-size:40px}.metric-detail{font-size:15px}
+.now-label{font-size:14px;letter-spacing:.5px}.now-title{font-size:30px}.now-detail{font-size:18px}
+.slots{grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.slot{padding:10px 4px}.slot b{font-size:18px}.slot small{font-size:14px}
+.visit-head{font-size:19px}.visit-dur{font-size:16px}.badge{font-size:14px;padding:4px 10px}
+.visit-reason,.visit-flags{font-size:16px}
+.zone-chip{min-width:110px;padding:8px 12px}.zone-chip b{font-size:16px}.zone-chip small{font-size:14px}
+.section-heading p{font-size:16px}.filter{font-size:16px;padding:11px 18px}
+.fixture h3{font-size:20px}.fixture-location,.fixture-today{font-size:14px}.fixture-age{font-size:16px}
+table{font-size:16px}th{font-size:15px}#day-table th small{font-size:13px}.scan-time{font-size:14px}
+.table-note,.visits-status,#day-status{font-size:16px}.empty{font-size:17px}
+footer{font-size:14px}.banner{font-size:16px}
