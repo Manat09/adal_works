@@ -10,11 +10,27 @@
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="web.css">
 </head>
-<body>
+<body class="simple">
+  <div class="s-bar">
+    <div class="brand"><span class="mark">k</span><span>koktem</span></div>
+    <button id="to-detail" class="s-switch" type="button">Подробно</button>
+  </div>
+  <section id="simple-panel" class="s-panel" aria-label="Уборка санузла сегодня">
+    <article id="s-now" class="s-now waiting" role="status">
+      <div class="s-icon" id="s-icon" aria-hidden="true">…</div>
+      <div><div class="s-title" id="s-title">Загружаем данные…</div><div class="s-detail" id="s-detail"></div></div>
+    </article>
+    <h2 class="s-h" id="s-zones-title">Последняя уборка</h2>
+    <div id="s-zones" class="s-zones"></div>
+    <h2 class="s-h">Уборки сегодня</h2>
+    <ol id="s-slots" class="s-slots"></ol>
+    <p class="s-update" id="s-update"></p>
+  </section>
   <aside class="sidebar">
     <div class="brand"><span class="mark">k</span><span>koktem<span class="brand-note">КОНТРОЛЬ УБОРКИ</span></span></div>
     <div class="nav-label">РАЗДЕЛЫ</div>
     <nav aria-label="Разделы">
+      <button id="to-simple" class="nav-button back-simple" type="button"><span aria-hidden="true">←</span> Простой вид</button>
       <button id="nav-visits" class="nav-button selected" aria-current="page"><span aria-hidden="true">◉</span> Сейчас</button>
       <button id="nav-overview" class="nav-button"><span aria-hidden="true">▦</span> Зоны</button>
       <button id="nav-daily" class="nav-button"><span aria-hidden="true">▤</span> Таблица дня</button>

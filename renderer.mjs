@@ -161,7 +161,66 @@ function renderVisits() {
   $('visit-list').replaceChildren(...(cards.length ? cards : [element('div', 'empty', 'За этот день визитов нет. Визит начинается с метки «Старт».')]));
 }
 
+// Simple view: one screen for cleaners. Big words, colours and icons only.
+const zoneNames = { 'garbage:1': 'Мусор', 'toilet:1': 'Кабинка 1', 'toilet:2': 'Кабинка 2', 'toilet:3': 'Кабинка 3', 'urinal:1': 'Писсуар', 'sink:1': 'Раковина', 'floor:1': 'Пол' };
+let simple = (() => { try { return localStorage.getItem('koktem-view') !== 'detail'; } catch { return true; } })();
+function slotWords(slot) {
+  const v = slot.visit;
+  if (slot.status === 'planned') return ['later', '·', 'Позже'];
+  if (slot.status === 'progress') return ['progress', '↻', 'Убирают сейчас'];
+  if (!v) return slot.status === 'red' ? ['red', '✗', 'Не убрано'] : slot.status === 'yellow' ? ['yellow', '!', 'Опаздывает'] : ['waiting', '!', 'Пора убирать'];
+  if (slot.status === 'green') return ['green', '✓', 'Убрано'];
+  if (v.missing) return [slot.status === 'red' ? 'red' : 'yellow', '!', 'Убрано не всё'];
+  if (v.flags.includes('fast')) return ['yellow', '!', 'Слишком быстро'];
+  return ['yellow', '!', 'С опозданием'];
+}
+function renderSimple() {
+  const set = (cls, iconText, title, detail) => { $('s-now').className = 's-now ' + cls; $('s-icon').textContent = iconText; $('s-title').textContent = title; $('s-detail').textContent = detail; };
+  $('s-update').textContent = online ? `Обновлено в ${hm.format(fetchedAt)}. Страница обновляется сама.` : (fetchedAt ? 'Нет связи. Показаны данные на ' + hm.format(fetchedAt) + '.' : '');
+  $('s-update').classList.toggle('bad', !online && !!fetchedAt);
+  if (!dayReady()) { set('waiting', '…', online || busy ? 'Загружаем данные…' : 'Нет связи с сервером', online || busy ? '' : 'Пробуем снова. Проверьте интернет.'); $('s-zones').replaceChildren(); $('s-slots').replaceChildren(); return; }
+  const current = now();
+  const { visits, schedule } = analyseDay(snapshot.day, current);
+  const slots = schedule.slots;
+  const live = visits.find(v => v.open);
+  const last = [...visits].reverse().find(v => !v.open);
+  const started = slots.filter(s => s.status !== 'planned');
+  const latest = started[started.length - 1];
+  const next = slots.find(s => s.status === 'planned');
+  const nextText = next ? `Следующая уборка в ${hourText(next.hour)}.` : 'На сегодня уборок по графику больше нет.';
+  const missingNames = v => v.zones.filter(z => !z.done).map(z => zoneNames[z.key]).join(', ');
+  if (live) set('progress', '↻', 'Идёт уборка', `Начали в ${clock(live.start)}. Отмечено ${7 - live.missing} из 7 мест.`);
+  else if (!latest) set('later', '☀', `Первая уборка в ${hourText(slots[0].hour)}`, 'Пока рано. Всё в порядке.');
+  else if (!latest.visit && latest.status === 'waiting') set('waiting', '!', `Пора убирать: ${hourText(latest.hour)}`, 'Начните уборку с метки «Старт».');
+  else if (!latest.visit && latest.status === 'yellow') set('yellow', '!', `Уборка ${hourText(latest.hour)} опаздывает`, 'Начните уборку как можно скорее.');
+  else if (!latest.visit) set('red', '✗', `Уборка ${hourText(latest.hour)} пропущена`, nextText);
+  else if (latest.status === 'green') set('green', '✓', 'Всё хорошо', `Убрано в ${clock(latest.visit.start)}. ${nextText}`);
+  else set('yellow', '!', `${hourText(latest.hour)}: ${slotWords(latest)[2].toLowerCase()}`, (latest.visit.missing ? `Не отмечено: ${missingNames(latest.visit)}. ` : '') + nextText);
+  const shown = live || last;
+  $('s-zones-title').textContent = live ? 'Сейчас убирают' : shown ? `Последняя уборка, ${clock(shown.start)}` : 'Последняя уборка';
+  $('s-zones').replaceChildren(...(shown ? shown.zones.map(z => {
+    const tile = element('div', 's-zone ' + (z.done ? 'done' : live ? 'todo' : 'miss'));
+    tile.append(element('span', 's-zone-mark', z.done ? '✓' : live ? '○' : '✗'), element('span', '', zoneNames[z.key]));
+    return tile;
+  }) : [element('p', 's-empty', 'Сегодня уборок ещё не было.')]));
+  $('s-slots').replaceChildren(...slots.map(slot => {
+    const [cls, mark, words] = slotWords(slot);
+    const row = element('li', 's-slot ' + cls + (slot === latest ? ' current' : ''));
+    row.append(element('b', '', hourText(slot.hour)), element('span', 's-mark', mark), element('span', 's-words', words),
+      element('span', 's-at', slot.visit ? 'в ' + clock(slot.visit.start) : ''));
+    return row;
+  }));
+}
+function setSimple(on) {
+  simple = on; if (on) followToday = true;
+  try { localStorage.setItem('koktem-view', on ? 'simple' : 'detail'); } catch {}
+  document.body.classList.toggle('simple', on);
+  window.scrollTo(0, 0);
+  setView('visits');
+}
+
 function render() {
+  if (simple) { renderSimple(); return; }
   if (view === 'daily') { renderDay(); return; }
   if (view === 'visits') { renderVisits(); return; }
   if (!snapshot) {
@@ -291,6 +350,8 @@ $('export').onclick = async () => {
   } finally { $('export').disabled = !online; }
 };
 window.addEventListener('online', poll);
+$('to-detail').onclick = () => setSimple(false); $('to-simple').onclick = () => setSimple(true);
+document.body.classList.toggle('simple', simple);
 selectRoute(document.querySelector('input[name="route"]:checked'));
 setView('visits');
 poll();
