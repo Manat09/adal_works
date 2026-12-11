@@ -202,13 +202,50 @@ function renderSimple() {
     tile.append(element('span', 's-zone-mark', z.done ? '✓' : live ? '○' : '✗'), element('span', '', zoneNames[z.key]));
     return tile;
   }) : [element('p', 's-empty', 'Сегодня уборок ещё не было.')]));
-  $('s-slots').replaceChildren(...slots.map(slot => {
+  const slotRow = (slot, past) => {
     const [cls, mark, words] = slotWords(slot);
-    const row = element('li', 's-slot ' + cls + (slot === latest ? ' current' : ''));
+    const row = element('li', 's-slot ' + cls + (slot === latest ? ' current' : '') + (past ? ' past' : ''));
     row.append(element('b', '', hourText(slot.hour)), element('span', 's-mark', mark), element('span', 's-words', words),
       element('span', 's-at', slot.visit ? 'в ' + clock(slot.visit.start) : ''));
     return row;
-  }));
+  };
+  // Hours before the current one fold into one line, so the screen starts at "now".
+  const past = latest ? slots.filter(s => s.hour < latest.hour) : [];
+  const rest = slots.filter(s => !past.includes(s));
+  const rows = [];
+  if (past.length) {
+    const done = past.filter(s => slotWords(s)[0] === 'green').length;
+    const missed = past.filter(s => slotWords(s)[0] === 'red').length;
+    const other = past.length - done - missed;
+    const summary = element('li', 's-past-toggle');
+    const button = element('button', '', `Раньше (${hourText(past[0].hour)}–${hourText(past[past.length - 1].hour)}): ` +
+      [done && `убрано ${done}`, other && `не всё ${other}`, missed && `не убрано ${missed}`].filter(Boolean).join(', ') +
+      (pastOpen ? '  ▴ скрыть' : '  ▾ показать'));
+    button.type = 'button';
+    button.setAttribute('aria-expanded', String(pastOpen));
+    button.onclick = () => { pastOpen = !pastOpen; renderSimple(); };
+    summary.append(button);
+    rows.push(summary);
+    if (pastOpen) rows.push(...past.map(s => slotRow(s, true)));
+  }
+  rows.push(...rest.map(s => slotRow(s, false)));
+  $('s-slots').replaceChildren(...rows);
+}
+let pastOpen = false;
+// Station heartbeat: the central reports once an hour, so 70 min of silence means no Wi-Fi.
+const STATION_OFFLINE_AFTER = 70 * 60;
+function renderStation() {
+  const st = snapshot?.station;
+  for (const id of ['s-station', 'station']) $(id).hidden = !st;
+  if (!st) return;
+  const silent = now() - st.seen_at;
+  const ok = silent <= STATION_OFFLINE_AFTER;
+  const text = ok ? 'Станция на связи' + (st.pending ? `, ждут отправки: ${st.pending}` : '')
+    : `Станция без связи с ${clock(st.seen_at)} (${age(st.seen_at, now())})`;
+  $('s-station').textContent = (ok ? '● ' : '✗ ') + text;
+  $('s-station').className = 's-station ' + (ok ? 'ok' : 'bad');
+  $('station-text').textContent = text;
+  $('station').className = 'connection' + (ok ? '' : ' offline');
 }
 function setSimple(on) {
   simple = on; if (on) followToday = true;
@@ -218,6 +255,7 @@ function setSimple(on) {
 }
 
 function render() {
+  renderStation();
   if (simple) { renderSimple(); return; }
   if (view === 'daily') { renderDay(); return; }
   if (view === 'visits') { renderVisits(); return; }

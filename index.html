@@ -16,6 +16,7 @@
     <button id="to-detail" class="s-switch" type="button">Подробно</button>
   </div>
   <section id="simple-panel" class="s-panel" aria-label="Уборка санузла сегодня">
+    <p id="s-station" class="s-station" hidden></p>
     <article id="s-now" class="s-now waiting" role="status">
       <div class="s-icon" id="s-icon" aria-hidden="true">…</div>
       <div><div class="s-title" id="s-title">Загружаем данные…</div><div class="s-detail" id="s-detail"></div></div>
@@ -45,7 +46,7 @@
   <main>
     <header>
       <div><div class="eyebrow">САНУЗЕЛ · БРАСЛЕТ 1</div><h1 id="page-title">Сейчас<span class="title-dot">.</span></h1><p class="subtitle">Уборки по графику, статусы и отчёт за день.</p></div>
-      <div class="header-actions"><div id="connection" class="connection waiting" role="status"><span class="dot"></span><span id="connection-text">Подключение</span></div><button id="refresh" class="icon-button" aria-label="Обновить" title="Обновить">↻</button><button id="export" class="button secondary" disabled>↓ Скачать таблицу</button></div>
+      <div class="header-actions"><div id="station" class="connection" hidden><span class="dot"></span><span id="station-text"></span></div><div id="connection" class="connection waiting" role="status"><span class="dot"></span><span id="connection-text">Подключение</span></div><button id="refresh" class="icon-button" aria-label="Обновить" title="Обновить">↻</button><button id="export" class="button secondary" disabled>↓ Скачать таблицу</button></div>
     </header>
     <div id="banner" class="banner" role="status" hidden></div>
     <div id="day-controls" class="day-controls">
