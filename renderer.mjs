@@ -215,7 +215,7 @@ function setSimple(on) {
   try { localStorage.setItem('koktem-view', on ? 'simple' : 'detail'); } catch {}
   document.body.classList.toggle('simple', on);
   window.scrollTo(0, 0);
-  setView('visits');
+  setView(on ? 'visits' : 'daily');
 }
 
 function render() {
@@ -350,5 +350,5 @@ window.addEventListener('online', poll);
 $('to-detail').onclick = () => setSimple(false); $('to-simple').onclick = () => setSimple(true);
 document.body.classList.toggle('simple', simple);
 selectRoute(document.querySelector('input[name="route"]:checked'));
-setView('visits');
+setView(simple ? 'visits' : 'daily');
 poll();
